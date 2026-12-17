@@ -1,0 +1,1253 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>공포의 아파트 100층에서 탈출하기</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            touch-action: manipulation;
+            user-select: none;
+            -webkit-user-select: none;
+            background-color: #030305;
+            color: #e2e8f0;
+        }
+
+        /* Horror Screen Shake Effect */
+        .shake {
+            animation: horrorShake 0.4s cubic-bezier(.36,.07,.19,.97) both;
+        }
+
+        @keyframes horrorShake {
+            10%, 90% { transform: translate3d(-3px, 0, 0) rotate(-1deg); }
+            20%, 80% { transform: translate3d(5px, 0, 0) rotate(1.5deg); }
+            30%, 50%, 70% { transform: translate3d(-7px, 0, 0) rotate(-2deg); }
+            40%, 60% { transform: translate3d(7px, 0, 0) rotate(2deg); }
+        }
+
+        /* Flash Red Jumpscare Overlay */
+        .jumpscare-flash {
+            animation: flashRed 0.35s ease-out;
+        }
+
+        @keyframes flashRed {
+            0% { background-color: rgba(220, 38, 38, 0.85); }
+            100% { background-color: transparent; }
+        }
+
+        /* Flickering Text */
+        .flicker-text {
+            animation: flicker 1.8s infinite alternate;
+        }
+
+        @keyframes flicker {
+            0%, 19%, 21%, 23%, 25%, 54%, 56%, 100% {
+                opacity: 1;
+                text-shadow: 0 0 12px rgba(220, 38, 38, 0.9), 0 0 25px rgba(220, 38, 38, 0.5);
+            }
+            20%, 24%, 55% {
+                opacity: 0.25;
+                text-shadow: none;
+            }
+        }
+
+        /* CRT/Static Glitch Overlay */
+        .glitch-bg {
+            background: repeating-linear-gradient(
+                0deg,
+                rgba(0, 0, 0, 0.15),
+                rgba(0, 0, 0, 0.15) 1px,
+                transparent 1px,
+                transparent 2px
+            );
+        }
+
+        /* Jumpscare SVG Ghost Overlay */
+        #jumpscare-overlay {
+            pointer-events: none;
+            opacity: 0;
+            transform: scale(0.8);
+            transition: transform 0.1s ease-out, opacity 0.1s ease-out;
+        }
+
+        #jumpscare-overlay.active {
+            opacity: 0.95;
+            transform: scale(1.15) rotate(2deg);
+        }
+
+        /* Hallucination Text Floating */
+        @keyframes floatWhisper {
+            0% { opacity: 0; transform: translateY(10px) scale(0.9); }
+            50% { opacity: 0.8; transform: translateY(-5px) scale(1.05); }
+            100% { opacity: 0; transform: translateY(-20px) scale(0.95); }
+        }
+
+        .whisper-text {
+            animation: floatWhisper 3s ease-in-out infinite;
+            color: #ef4444;
+            font-family: monospace;
+            text-shadow: 0 0 10px #7f1d1d;
+        }
+
+        /* Card Shadow Styling */
+        .bloody-card {
+            box-shadow: 0 0 35px rgba(185, 28, 28, 0.3), inset 0 0 20px rgba(0, 0, 0, 0.95);
+        }
+
+        .btn-interact {
+            transition: all 0.15s ease-in-out;
+        }
+
+        .btn-interact:active {
+            transform: scale(0.96);
+        }
+
+        .fade-in {
+            animation: fadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Keypad Styles */
+        .keypad-btn {
+            background-color: #1e293b;
+            color: #ef4444;
+            font-weight: 800;
+            border: 1px solid #7f1d1d;
+            border-radius: 0.75rem;
+            padding: 0.85rem;
+            font-size: 1.5rem;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.6);
+        }
+        .keypad-btn:active {
+            background-color: #7f1d1d;
+            color: #ffffff;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col justify-center items-center p-2 sm:p-4 md:p-6 overflow-x-hidden glitch-bg">
+
+    <!-- Flash Overlay for Jumpscares -->
+    <div id="flash-overlay" class="fixed inset-0 pointer-events-none z-50"></div>
+
+    <!-- Jumpscare Ghost Overlay Frame -->
+    <div id="jumpscare-overlay" class="fixed inset-0 z-50 flex items-center justify-center pointer-events-none bg-black/80 backdrop-blur-sm">
+        <div class="text-center p-4">
+            <svg class="w-72 h-72 sm:w-96 sm:h-96 mx-auto text-red-600 animate-bounce drop-shadow-[0_0_25px_rgba(220,38,38,1)]" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M12 2C6.47 2 2 6.47 2 12c0 5.53 4.47 10 10 10s10-4.47 10-10C22 6.47 17.53 2 12 2zm0 18c-4.41 0-8-3.59-8-8 0-1.87.64-3.59 1.73-4.96l11.23 11.23C15.59 19.36 13.87 20 12 20zm6.27-3.04L7.04 5.73C8.41 4.64 10.13 4 12 4c4.41 0 8 3.59 8 8 0 1.87-.64 3.59-1.73 4.96z"/>
+            </svg>
+            <p id="jumpscare-msg" class="text-red-500 font-black text-3xl sm:text-4xl tracking-widest mt-2 flicker-text">"죽어라... 죽어라!!!"</p>
+        </div>
+    </div>
+
+    <!-- Whispering Hallucination Floating Banner -->
+    <div id="whisper-banner" class="fixed top-6 pointer-events-none z-40 text-center text-xs sm:text-sm font-bold whisper-text hidden">
+        "네 뒤에 누군가 서 있어... 절대로 돌아보지 마..."
+    </div>
+
+    <main id="app-container" class="w-full max-w-3xl bg-slate-900/95 rounded-3xl border-2 border-red-900/60 bloody-card p-4 sm:p-6 md:p-8 flex flex-col justify-between min-h-[680px] relative overflow-hidden backdrop-blur-md">
+        
+        <!-- Header HUD Info Bar -->
+        <header id="header-bar" class="hidden mb-4 pb-3 border-b border-red-950 flex flex-col gap-2">
+            <!-- Top Status Row -->
+            <div class="flex justify-between items-center">
+                <!-- Current Floor Gauge -->
+                <div class="flex items-center space-x-2">
+                    <span class="inline-block w-3 h-3 rounded-full bg-red-600 animate-ping"></span>
+                    <span id="location-badge" class="bg-red-950 text-red-100 text-lg sm:text-xl font-black px-4 py-1 rounded-xl border border-red-600/60 tracking-wider">
+                        100층
+                    </span>
+                </div>
+
+                <!-- Controls & Steps -->
+                <div class="flex items-center space-x-3">
+                    <span id="diff-badge" class="bg-slate-800 text-amber-400 text-xs font-black px-2.5 py-1 rounded-lg border border-amber-800/60">
+                        보통
+                    </span>
+                    <button id="sound-btn" onclick="toggleAudio()" class="text-xs bg-slate-800 hover:bg-slate-700 text-red-400 border border-red-900/60 px-3 py-1.5 rounded-xl flex items-center space-x-1">
+                        <span id="sound-icon">🔊</span>
+                        <span id="sound-text" class="hidden sm:inline">사운드 ON</span>
+                    </button>
+                    <div class="text-slate-400 text-xs sm:text-sm font-bold">
+                        탈출 단계: <span id="current-step" class="text-red-400 text-base font-extrabold">1</span> / 6
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sanity / Mental Gauge & Inventory Row -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-1">
+                <!-- Sanity Bar -->
+                <div class="bg-slate-950/80 p-2 rounded-xl border border-red-900/40 flex items-center space-x-2">
+                    <span class="text-xs text-red-400 font-extrabold whitespace-nowrap">🧠 정신력</span>
+                    <div class="w-full bg-slate-800 h-3.5 rounded-full overflow-hidden border border-slate-700">
+                        <div id="sanity-bar" class="bg-red-600 h-full transition-all duration-300 rounded-full" style="width: 100%;"></div>
+                    </div>
+                    <span id="sanity-val" class="text-xs font-black text-red-300 w-12 text-right">100/100</span>
+                </div>
+
+                <!-- Inventory Slot Indicator -->
+                <div class="bg-slate-950/80 p-2 rounded-xl border border-red-900/40 flex items-center justify-between">
+                    <span class="text-xs text-amber-400 font-extrabold">🎒 소지품:</span>
+                    <div id="inventory-list" class="flex items-center space-x-1.5 text-base">
+                        <span class="text-xs text-slate-500 italic">비어있음</span>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Dynamic Content Area -->
+        <div id="content-area" class="flex-1 flex flex-col justify-center fade-in my-auto">
+            <!-- Content rendered dynamically via JS -->
+        </div>
+
+        <!-- Footer -->
+        <footer class="mt-4 pt-3 border-t border-slate-800/80 flex justify-between items-center text-slate-500 text-xs">
+        </footer>
+
+    </main>
+
+    <script>
+        let audioCtx = null;
+        let isSoundOn = true;
+        let ambientOsc = null;
+        let ambientGain = null;
+
+        let gameState = {
+            sanity: 100,
+            maxSanity: 100,
+            difficulty: 'normal',
+            floor: 100,
+            step: 0,
+            inventory: [],
+            keypadInput: "",
+            qteScore: 0,
+            qteTimer: null,
+            clockHour: 12,
+            clockMin: 0
+        };
+
+        let currentSceneKey = "start";
+        let searchSpotsState = { drawer: false, closet: false, bed: false, box: false };
+        let itemLocations = { drawer: 'key', closet: 'flashlight', bed: 'spider', box: 'paper' };
+
+        let keypadProblem = {
+            hint: "우리가 떨어진 층수... 백 층에서 이십 층을 뺀 값...",
+            code: "0080"
+        };
+
+        const keypadProblemList = [
+            { hint: "우리가 떨어진 층수... 백 층에서 이십 층을 뺀 값...", code: "0080" },
+            { hint: "비상 도어락 해제 코드: 100층 X 8 곱한 값...", code: "0800" },
+            { hint: "아파트 건립 연도... 천 구백 구십 팔 년...", code: "1998" },
+            { hint: "귀신의 암호: 50층 X 50층 값...", code: "2500" },
+            { hint: "비상 구출 번호: 백 층 더하기 삼백 층...", code: "0400" }
+        ];
+
+        function randomizeGameData() {
+            const spots = ['drawer', 'closet', 'bed', 'box'];
+            const items = ['key', 'flashlight', 'spider', 'paper'];
+            for (let i = items.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [items[i], items[j]] = [items[j], items[i]];
+            }
+            itemLocations = {
+                drawer: items[0],
+                closet: items[1],
+                bed: items[2],
+                box: items[3]
+            };
+            searchSpotsState = { drawer: false, closet: false, bed: false, box: false };
+
+            const randomProb = keypadProblemList[Math.floor(Math.random() * keypadProblemList.length)];
+            keypadProblem = { ...randomProb };
+        }
+
+        function initAudio() {
+            if (!audioCtx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                audioCtx = new AudioContext();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function toggleAudio() {
+            isSoundOn = !isSoundOn;
+            const soundIcon = document.getElementById("sound-icon");
+            const soundText = document.getElementById("sound-text");
+
+            if (isSoundOn) {
+                soundIcon.textContent = "🔊";
+                if(soundText) soundText.textContent = "사운드 ON";
+                playAmbient();
+            } else {
+                soundIcon.textContent = "🔇";
+                if(soundText) soundText.textContent = "사운드 OFF";
+                stopAmbient();
+            }
+        }
+
+        function playKeyBeep() {
+            if (!isSoundOn || !audioCtx) return;
+            try {
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(440, now);
+                osc.frequency.exponentialRampToValueAtTime(880, now + 0.05);
+                gain.gain.setValueAtTime(0.15, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.05);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.05);
+            } catch (e) {}
+        }
+
+        function playAmbient() {
+            if (!isSoundOn || !audioCtx) return;
+            try {
+                if (ambientOsc) stopAmbient();
+
+                ambientOsc = audioCtx.createOscillator();
+                ambientGain = audioCtx.createGain();
+
+                ambientOsc.type = 'sawtooth';
+                ambientOsc.frequency.setValueAtTime(35, audioCtx.currentTime);
+
+                const filter = audioCtx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(110, audioCtx.currentTime);
+
+                ambientGain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+
+                ambientOsc.connect(filter);
+                filter.connect(ambientGain);
+                ambientGain.connect(audioCtx.destination);
+
+                ambientOsc.start();
+            } catch (e) {
+                console.error("Audio error:", e);
+            }
+        }
+
+        function stopAmbient() {
+            if (ambientOsc) {
+                try { ambientOsc.stop(); } catch(e){}
+                ambientOsc = null;
+            }
+        }
+
+        function playHeartbeat() {
+            if (!isSoundOn || !audioCtx) return;
+            const now = audioCtx.currentTime;
+            [0, 0.18].forEach((delay) => {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                
+                const pitch = 90 + Math.max(0, (gameState.maxSanity - gameState.sanity) * 0.5);
+                osc.frequency.setValueAtTime(pitch, now + delay);
+                osc.frequency.exponentialRampToValueAtTime(20, now + delay + 0.14);
+
+                gain.gain.setValueAtTime(0.5, now + delay);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + delay + 0.14);
+
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now + delay);
+                osc.stop(now + delay + 0.15);
+            });
+        }
+
+        function playJumpscareSound() {
+            if (!isSoundOn || !audioCtx) return;
+            const now = audioCtx.currentTime;
+
+            [220, 311, 466, 925, 1400].forEach((freq) => {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(freq, now);
+                osc.frequency.linearRampToValueAtTime(freq * 1.8, now + 0.12);
+                osc.frequency.linearRampToValueAtTime(80, now + 0.6);
+
+                gain.gain.setValueAtTime(0.8, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
+
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.65);
+            });
+
+            const bufferSize = audioCtx.sampleRate * 0.4;
+            const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+            const output = buffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) {
+                output[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.3));
+            }
+            const noise = audioCtx.createBufferSource();
+            noise.buffer = buffer;
+            const noiseGain = audioCtx.createGain();
+            noiseGain.gain.setValueAtTime(0.9, now);
+            noiseGain.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+
+            noise.connect(noiseGain);
+            noiseGain.connect(audioCtx.destination);
+            noise.start(now);
+        }
+
+        function triggerJumpscareEffects(customMsg = null, duration = 800) {
+            playJumpscareSound();
+            const flash = document.getElementById("flash-overlay");
+            const container = document.getElementById("app-container");
+            const jumpscareOverlay = document.getElementById("jumpscare-overlay");
+            const jumpscareMsg = document.getElementById("jumpscare-msg");
+
+            if (jumpscareMsg) {
+                jumpscareMsg.textContent = customMsg || '"크아아악! 뼈를 씹어먹어주마!!!"';
+            }
+
+            if (flash) flash.classList.add("jumpscare-flash");
+            if (container) container.classList.add("shake");
+            if (jumpscareOverlay) jumpscareOverlay.classList.add("active");
+
+            setTimeout(() => {
+                if (flash) flash.classList.remove("jumpscare-flash");
+                if (container) container.classList.remove("shake");
+                if (jumpscareOverlay) jumpscareOverlay.classList.remove("active");
+            }, duration);
+        }
+
+        const whispersList = [
+            "\"네 바로 귀 뒤에서 숨을 쉬고 있어...\"",
+            "\"계단을 내려갈수록 어둠에 삼켜진다...\"",
+            "\"키를 찾아도 탈출할 수 없을 걸...\"",
+            "\"100층 아파트는 영원히 피를 원한다...\"",
+            "\"절대로 뒤돌아보지 마...\""
+        ];
+
+        function checkWhispers() {
+            const whisperBanner = document.getElementById("whisper-banner");
+            if (!whisperBanner) return;
+            if (gameState.sanity <= (gameState.maxSanity * 0.5) && Math.random() < 0.6) {
+                const randomText = whispersList[Math.floor(Math.random() * whispersList.length)];
+                whisperBanner.textContent = randomText;
+                whisperBanner.classList.remove("hidden");
+                setTimeout(() => whisperBanner.classList.add("hidden"), 3000);
+            }
+        }
+
+        function modifySanity(amount) {
+            let actualChange = amount;
+            if (amount < 0 && gameState.difficulty === 'easy') {
+                actualChange = Math.round(amount * 0.5);
+            } else if (amount < 0 && gameState.difficulty === 'hard') {
+                actualChange = Math.round(amount * 1.5);
+            }
+
+            gameState.sanity = Math.max(0, Math.min(gameState.maxSanity, gameState.sanity + actualChange));
+            updateHUD();
+
+            if (actualChange < 0) {
+                triggerJumpscareEffects();
+            }
+
+            if (gameState.sanity <= 0) {
+                setTimeout(() => {
+                    goToScene('game_over_sanity');
+                }, 600);
+            }
+        }
+
+        function addItem(itemId) {
+            if (!gameState.inventory.includes(itemId)) {
+                gameState.inventory.push(itemId);
+                updateHUD();
+                playKeyBeep();
+            }
+        }
+
+        function combineItems() {
+            if (gameState.inventory.includes('salt') && gameState.inventory.includes('talisman') && !gameState.inventory.includes('holy_spell')) {
+                gameState.inventory = gameState.inventory.filter(i => i !== 'salt' && i !== 'talisman');
+                gameState.inventory.push('holy_spell');
+                updateHUD();
+                playKeyBeep();
+            }
+        }
+
+        function resetGame(diff = 'normal') {
+            gameState.difficulty = diff;
+            if (diff === 'easy') {
+                gameState.maxSanity = 150;
+            } else if (diff === 'hard') {
+                gameState.maxSanity = 70;
+            } else {
+                gameState.maxSanity = 100;
+            }
+            gameState.sanity = gameState.maxSanity;
+            gameState.floor = 100;
+            gameState.step = 0;
+            gameState.inventory = [];
+            gameState.keypadInput = "";
+            gameState.clockHour = 12;
+            gameState.clockMin = 0;
+
+            randomizeGameData();
+        }
+
+        const storyData = {
+            start: {
+                title: "공포의 아파트 100층에서 탈출하기",
+                badge: "경고: 임산부 및 노약자 주의",
+                floor: 100,
+                step: 0,
+                text: "철컥... 쿵!\n\n눈을 뜨자 칠흑 같은 어둠이 당신을 덮칩니다. 당신은 오래된 100층 아파트 꼭대기에 갇혔습니다.\n\n기괴한 정적 속에서 썩은 피 비린내와 목덜미를 스치는 차가운 숨결...\n각 층마다 귀신들이 계단을 메우고 당신의 정신력을 갉아먹습니다.\n\n난이도를 선택하고 비상 아이템과 암호를 활용해 1층 밖으로 탈출하십시오!",
+                choices: []
+            },
+
+            scene_dark_room: {
+                title: "100층: 암전된 아파트 방 안 수색",
+                badge: "100층 암전 구역",
+                floor: 100,
+                step: 1,
+                type: "interactive_grid_search",
+                text: "콰쾅! 갑자기 아파트 전체의 전등이 모두 꺼지고 칠흑 같은 암흑이 찾아왔습니다.\n\n비상계단으로 나가려면 탈출 도구가 필요합니다. 방 안의 가구들을 수색하여 [손전등 🔦]과 [비상열쇠 🗝️]를 모두 찾으십시오!",
+                choices: []
+            },
+
+            scene1_stairs: {
+                title: "90층: 거꾸로 기어오는 처녀귀신 👻",
+                ghostSvg: `<svg class="w-12 h-12 sm:w-16 sm:h-16 inline-block text-red-600 animate-pulse drop-shadow-[0_0_12px_rgba(220,38,38,0.9)]" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C8 2 5 5 5 9c0 3.5 2 6.5 4 8.5V22l3-2 3 2v-4.5c2-2 4-5 4-8.5 0-4-3-7-7-7zm-2.5 7.5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm5 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z"/></svg>`,
+                badge: "90층 계단",
+                floor: 90,
+                step: 2,
+                text: "비상 계단 문을 열자, 관절이 기괴하게 꺾인 처녀귀신이 물구나무를 선 채 거꾸로 서서 계단을 미친 듯이 기어 올라옵니다!\n\n\"흐흐흐... 내 살인 수수께끼를 풀지 못하면 네 살점을 파내겠다!\"\n손톱으로 벽에 수열 숫자를 새깁니다.",
+                choices: [
+                    { text: "🧠 처녀귀신의 수열 수수께끼 풀기", target: "scene2_quiz" },
+                    { text: "🔦 [손전등 사용] 눈에 빛을 쏘아 시야를 가리고 강행 돌파", reqItem: "flashlight", target: "scene_pass_ghost" },
+                    { text: "😱 허둥지둥 패닉 상태로 도망치기 (정신력 감소)", target: "scene3_breath_qte", sanityDamage: -20 }
+                ]
+            },
+
+            scene2_quiz: {
+                title: "처녀귀신의 살인 수수께끼 👻",
+                ghostSvg: `<svg class="w-12 h-12 sm:w-16 sm:h-16 inline-block text-red-600 animate-bounce drop-shadow-[0_0_12px_rgba(220,38,38,0.9)]" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C8 2 5 5 5 9c0 3.5 2 6.5 4 8.5V22l3-2 3 2v-4.5c2-2 4-5 4-8.5 0-4-3-7-7-7zm-2.5 7.5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm5 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z"/></svg>`,
+                badge: "90층 계단 통로",
+                floor: 90,
+                step: 2,
+                type: "quiz",
+                text: "거꾸로 선 처녀귀신이 바닥에 피로 숫자를 써 내려갑니다!\n\n\"내가 사지가 찢겨 갇혔던 번호다... 다음 빈칸의 숫자는?\"\n\n 2 , 4 , 8 , 16 , [ ? ]",
+                options: [
+                    { text: "A. 24", isCorrect: false, target: "scene3_breath_qte", sanityDamage: -30, feedback: "😱 오답! 귀신이 거꾸로 솟구쳐 어깨를 찢습니다!" },
+                    { text: "B. 32", isCorrect: true, target: "scene3_breath_qte", feedback: "🩸 정답! 처녀귀신이 괴성을 지르더니 퇴마 소금(🧂)을 떨어뜨리고 비켜섭니다!", getItem: "salt" },
+                    { text: "C. 64", isCorrect: false, target: "scene3_breath_qte", sanityDamage: -30, feedback: "😱 오답! 귀신이 거꾸로 솟구쳐 어깨를 찢습니다!" }
+                ]
+            },
+
+            scene_pass_ghost: {
+                title: "90층 계단 돌파 성공 🏃",
+                badge: "90층 탈출",
+                floor: 85,
+                step: 2,
+                text: "손전등의 강렬한 불빛을 처녀귀신의 눈에 직사했습니다! 귀신이 찢어지는 비명을 지르며 후퇴합니다. 바닥에서 [퇴마 소금(🧂)]을 획득했습니다!",
+                choices: [
+                    { text: "🏃 70층 귀신 통로로 이동", target: "scene3_breath_qte", getItem: "salt" }
+                ]
+            },
+
+            scene3_breath_qte: {
+                title: "70층: 거대 천장 귀신 👁️과 [숨 참기 QTE]",
+                ghostSvg: `<svg class="w-14 h-14 sm:w-18 sm:h-18 inline-block text-purple-600 animate-pulse drop-shadow-[0_0_15px_rgba(168,85,247,0.8)]" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-10 10c0 4.2 2.6 7.8 6.3 9.3l1.7-3.3a6 6 0 1 1 8 0l1.7 3.3C21.4 19.8 24 16.2 24 12A10 10 0 0 0 12 2zm-4 8a2 2 0 1 1 0-4 2 2 0 0 1 0 4zm8 0a2 2 0 1 1 0-4 2 2 0 0 1 0 4z"/></svg>`,
+                badge: "70층 통로",
+                floor: 70,
+                step: 3,
+                type: "qte_breath",
+                text: "70층 긴 복도 전체에 핏물이 자박자박 깔려있습니다.\n머리카락을 늘어뜨린 거대 귀신이 천장에서 천천히 내려옵니다!\n\n귀신이 지나가는 동안 [숨 참기] 버튼을 연타하여 게이지를 유지해야 합니다!",
+                choices: []
+            },
+
+            scene4_keypad: {
+                title: "50층: 비상 방화문 도어락 암호 해독 🔐",
+                badge: "50층 방화문",
+                floor: 50,
+                step: 4,
+                type: "keypad",
+                text: "방화문에 전자 도어락이 걸려있습니다!\n벽면에 피로 쓰인 힌트: ",
+                choices: []
+            },
+
+            scene5_giant: {
+                title: "50층: 천장에 머리가 닿는 거대 거인 귀신 👹",
+                ghostSvg: `<svg class="w-16 h-16 sm:w-20 sm:h-20 inline-block text-red-700 animate-bounce drop-shadow-[0_0_20px_rgba(185,28,28,1)]" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-10 10c0 4.2 2.6 7.8 6.3 9.3l1.7-3.3a6 6 0 1 1 8 0l1.7 3.3C21.4 19.8 24 16.2 24 12A10 10 0 0 0 12 2zm-5 7a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5zm10 0a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5zm-9 6h8v2H8v-2z"/></svg>`,
+                badge: "50층 통로",
+                floor: 50,
+                step: 4,
+                text: "50층 통로 전체가 일그러진 살점과 거대한 피범벅 몸뚱이로 가득 차 있습니다!\n천장까지 머리가 짓눌린 거대 거인 귀신이 쿵... 쿵... 계단실을 부술 듯 걸어옵니다.\n\n옆 상자에서 [핏빛 부적(📜)]이 눈에 띕니다!",
+                choices: [
+                    { text: "📜 핏빛 부적(📜)을 챙기고 다리 사이로 슬라이딩 돌파", target: "scene6_elevator", getItem: "talisman" },
+                    { text: "🪂 창문 밖 완강기를 타고 30층으로 로프 탈출한다", target: "scene6_elevator", sanityDamage: -10 }
+                ]
+            },
+
+            scene6_elevator: {
+                title: "30층: 거꾸로 매달린 승강기 시체 귀신들 🧟",
+                ghostSvg: `<svg class="w-12 h-12 sm:w-16 sm:h-16 inline-block text-purple-500 animate-pulse drop-shadow-[0_0_12px_rgba(147,51,234,0.9)] transform rotate-180" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C8 2 5 5 5 9c0 3.5 2 6.5 4 8.5V22l3-2 3 2v-4.5c2-2 4-5 4-8.5 0-4-3-7-7-7zm-2.5 7.5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm5 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z"/></svg>`,
+                badge: "30층 승강기",
+                floor: 30,
+                step: 5,
+                text: "비상 승강기가 추락하듯 내려갑니다!\n승강기 창밖으로 관절이 부러진 귀신들이 거꾸로 기어 내려와 유리창을 깨려 합니다.\n\n소지품 창에서 소금(🧂)과 부적(📜)을 함께 가지고 있다면 터치하여 통합 [퇴마의 진언]을 만들 수 있습니다!",
+                choices: [
+                    { text: "⚡ 승강기 고주파 비상 경적을 울려 귀신들을 떨어뜨린다", target: "scene6_elevator_pass" },
+                    { text: "📜 [핏빛 부적 사용] 승강기 창문에 부적을 붙인다", reqItem: "talisman", target: "scene6_elevator_pass" },
+                    { text: "🔮 [퇴마의 진언 조합] 소금+부적으로 강력한 퇴마 주술 시전", reqItem: "holy_spell", target: "scene7_lobby" }
+                ]
+            },
+
+            scene6_elevator_pass: {
+                title: "30층: 승강기 시체 귀신 퇴치 완료 ✨",
+                badge: "30층 탈출 성공",
+                floor: 30,
+                step: 5,
+                text: "고주파 경음과 퇴마 기운이 울리자, 승강기 창문에 매달려있던 귀신들이 비명을 지르며 까마득한 30층 아래로 떨어져 나갑니다!\n\n승강기가 흔들림을 멈추고 15층 째깍거리는 통곡의 시계탑 통로 입구에 무사히 도착했습니다.",
+                choices: [
+                    { text: "🏃 15층 피범벅 괘종시계 방으로 진입", target: "scene5_clock_puzzle" }
+                ]
+            },
+
+            scene5_clock_puzzle: {
+                title: "15층: 째깍거리는 피범벅 괘종시계 🕰️🩸",
+                ghostSvg: `<svg class="w-14 h-14 sm:w-18 sm:h-18 inline-block text-red-600 animate-bounce drop-shadow-[0_0_18px_rgba(220,38,38,1)]" viewBox="0 0 24 24" fill="currentColor"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"/></svg>`,
+                badge: "15층 통곡의 시계탑 통로",
+                floor: 15,
+                step: 5,
+                type: "clock_puzzle",
+                text: "15층 복도 한가운데 2미터 높이의 기괴한 괘종시계가 거꾸로 째깍거리며 피를 흘리고 있습니다.\n\n벽면에 쓰인 핏빛 저주 문구:\n\"악마가 눈을 뜨는 마의 시각... [ 04시 44분 ]에 시계 바늘을 맞추고 시계추를 멈추지 않으면 내부의 거대 칼날이 네 몸을 갈갈이 찢으리라...\"",
+                choices: []
+            },
+
+            scene7_lobby: {
+                title: "1층: 아파트 수장 원귀 👿 의 최종 봉쇄",
+                ghostSvg: `<svg class="w-16 h-16 sm:w-24 sm:h-24 inline-block text-red-600 animate-ping drop-shadow-[0_0_20px_rgba(220,38,38,1)]" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L9 7H4l3.5 4.5L6 17l6-3 6 3-1.5-5.5L20 7h-5l-3-5zm-4 9a2 2 0 1 1 0-4 2 2 0 0 1 0 4zm8 0a2 2 0 1 1 0-4 2 2 0 0 1 0 4zm-4 5a3 3 0 0 1-3-3h6a3 3 0 0 1-3 3z"/></svg>`,
+                badge: "1층 메인 로비",
+                floor: 1,
+                step: 6,
+                text: "드디어 1층 출입문 앞! 아파트 전체의 원한을 머금은 거대 수장 원귀가 징그러운 입을 벌리며 출입구를 봉쇄하고 있습니다.\n\n탈출을 위한 마지막 결정을 내리십시오!",
+                choices: [
+                    { text: "🔮 [퇴마의 진언 사용] 수장 원귀를 아파트 채로 완벽 봉인한다!", reqItem: "holy_spell", target: "ending_secret_hero" },
+                    { text: "🗝 [비상 열쇠 사용] 중앙 비상탈출구를 따고 탈출한다!", reqItem: "key", target: "ending_perfect" },
+                    { text: "🧂 [퇴마 소금 사용] 원귀의 입에 소금을 넣고 강행 탈출!", reqItem: "salt", target: "ending_action" },
+                    { text: "💥 정문 유리창을 몸으로 깨부수고 뛰어내린다!", target: "ending_desperate" }
+                ]
+            },
+
+            ending_secret_hero: {
+                title: "🌟 [히든 엔딩] 100층의 구원자: 원귀 봉인 성공",
+                badge: "전설 탈출 (EX등급)",
+                floor: 0,
+                step: 6,
+                isEnding: true,
+                type: "hero",
+                text: "소금과 부적을 결합해 완성한 [퇴마의 진언]이 눈부신 성스러운 빛을 발합니다!\n\n100층 아파트 전체를 감싸던 수장 원귀와 귀신들이 비명을 지르며 영원한 안식에 빠져듭니다. 당신은 아파트의 비극적 잔재를 완전히 퇴마하고 세상의 영웅이 되어 유유히 걸어나왔습니다!",
+                choices: [{ text: "🔄 다시 100층으로 도전하기", target: "start" }]
+            },
+
+            ending_perfect: {
+                title: "🏆 [엔딩 1] 완벽한 탈출 성공: 밤을 지배한 자",
+                badge: "탈출 성공 (S등급)",
+                floor: 0,
+                step: 6,
+                isEnding: true,
+                type: "success",
+                text: "획득한 비상 열쇠로 1층 잠긴 강철문을 해제했습니다!\n\n시원하고 차가운 밤공기가 폐속으로 들어옵니다. 뒤를 돌아보자, 100층 아파트의 원귀들이 철문 뒤에서 분통을 터뜨리며 사라집니다. 당신은 단 한 곳의 상처 없이 아파트를 탈출했습니다!",
+                choices: [{ text: "🔄 다시 100층으로 도전하기", target: "start" }]
+            },
+
+            ending_action: {
+                title: "🪂 [엔딩 2] 광기의 생존 탈출: 불굴의 집념",
+                badge: "탈출 성공 (A등급)",
+                floor: 0,
+                step: 6,
+                isEnding: true,
+                type: "action",
+                text: "퇴마 아이템을 폭발시켜 수장 원귀의 입을 밀어내고 밖으로 도약했습니다!\n\n아파트 밖 거리로 구른 당신. 신속히 달려온 구조대원들이 당신을 보호합니다. 100층 아파트 전설의 악몽에서 살아남았습니다!",
+                choices: [{ text: "🔄 다시 100층으로 도전하기", target: "start" }]
+            },
+
+            ending_desperate: {
+                title: "🩸 [엔딩 3] 사투 끝의 생존: 피로 물든 탈출",
+                badge: "생존 성공 (B등급)",
+                floor: 0,
+                step: 6,
+                isEnding: true,
+                type: "scout",
+                text: "몸을 던져 1층 유리창을 깨부수고 밖으로 탈출했습니다!\n\n온몸에 가벼운 상처를 입었지만 목숨을 건졌습니다. 아파트 창문마다 수백 개의 귀신 눈알들이 당신의 탈출을 분노하며 노려보고 있습니다.",
+                choices: [{ text: "🔄 다시 100층으로 도전하기", target: "start" }]
+            },
+
+            game_over_sanity: {
+                title: "💀 [게임 오버] 정신력 소진 및 정체 상실",
+                badge: "탈출 실패",
+                floor: 0,
+                step: 0,
+                isEnding: true,
+                type: "fail",
+                text: "공포와 절망으로 정신력이 0%가 되었습니다...\n\n어둠 속에서 뻗어 나온 서늘한 손길들이 당신의 사지를 얽어매고 당신을 100층 깊은 아파트의 거구 귀신으로 만듭니다.",
+                choices: [{ text: "🔄 100층에서 다시 시작하기", target: "start" }]
+            }
+        };
+
+        function updateHUD() {
+            const sanityBar = document.getElementById("sanity-bar");
+            const sanityVal = document.getElementById("sanity-val");
+            const inventoryList = document.getElementById("inventory-list");
+            const locationBadge = document.getElementById("location-badge");
+            const currentStepEl = document.getElementById("current-step");
+            const diffBadge = document.getElementById("diff-badge");
+
+            const sanityPct = Math.round((gameState.sanity / gameState.maxSanity) * 100);
+            if (sanityBar) {
+                sanityBar.style.width = `${sanityPct}%`;
+                if (sanityPct <= 30) {
+                    sanityBar.className = "bg-red-700 h-full transition-all duration-300 rounded-full animate-pulse";
+                } else {
+                    sanityBar.className = "bg-red-600 h-full transition-all duration-300 rounded-full";
+                }
+            }
+            if (sanityVal) sanityVal.textContent = `${gameState.sanity}/${gameState.maxSanity}`;
+            if (locationBadge) locationBadge.textContent = `${gameState.floor}층`;
+            if (currentStepEl) currentStepEl.textContent = gameState.step;
+
+            if (diffBadge) {
+                const diffLabels = { easy: '🟢 쉬움', normal: '🟡 보통', hard: '🔴 어려움' };
+                diffBadge.textContent = diffLabels[gameState.difficulty] || '보통';
+            }
+
+            if (inventoryList) {
+                if (gameState.inventory.length === 0) {
+                    inventoryList.innerHTML = `<span class="text-xs text-slate-500 italic">비어있음</span>`;
+                } else {
+                    const itemIcons = {
+                        'flashlight': '🔦',
+                        'key': '🗝️',
+                        'salt': '🧂',
+                        'talisman': '📜',
+                        'holy_spell': '🔮'
+                    };
+                    inventoryList.innerHTML = gameState.inventory.map(id => 
+                        `<span class="p-1 bg-slate-800 rounded border border-red-900/60 cursor-pointer" onclick="combineItems()" title="${id}">${itemIcons[id] || '🎒'}</span>`
+                    ).join('');
+                }
+            }
+
+            checkWhispers();
+        }
+
+        const headerBar = document.getElementById("header-bar");
+        const contentArea = document.getElementById("content-area");
+
+        function renderScene(sceneKey) {
+            initAudio();
+            currentSceneKey = sceneKey;
+            const scene = storyData[sceneKey];
+
+            if (scene.floor !== undefined) gameState.floor = scene.floor;
+            if (scene.step !== undefined) gameState.step = scene.step;
+
+            if (sceneKey !== "start") playHeartbeat();
+
+            if (sceneKey === "start") {
+                if (headerBar) headerBar.classList.add("hidden");
+            } else {
+                if (headerBar) headerBar.classList.remove("hidden");
+                updateHUD();
+            }
+
+            let html = "";
+
+            if (sceneKey === "start") {
+                html += `
+                    <div class="text-center mb-6">
+                        <span class="inline-block bg-red-950/90 text-red-400 font-extrabold text-xs sm:text-sm px-4 py-1.5 rounded-full border border-red-700/60 mb-3 tracking-widest animate-pulse">
+                            🚨 ${scene.badge}
+                        </span>
+                        <h1 class="text-lg min-[380px]:text-xl sm:text-3xl md:text-4xl lg:text-5xl font-black text-red-600 tracking-wider leading-tight mb-3 flicker-text whitespace-nowrap overflow-hidden text-ellipsis">
+                            ${scene.title}
+                        </h1>
+                        <p class="text-slate-400 text-sm sm:text-base">
+                            난이도를 선택한 후 100층을 탈출하세요!
+                        </p>
+                    </div>
+                `;
+            } else if (scene.isEnding) {
+                html += `
+                    <div class="text-center mb-4">
+                        <span class="inline-block bg-red-950 text-red-300 font-extrabold text-base px-5 py-1 rounded-full border border-red-600 mb-2">
+                            ${scene.badge}
+                        </span>
+                        <h2 class="text-2xl sm:text-4xl font-black text-white mb-1">
+                            ${scene.title}
+                        </h2>
+                    </div>
+                `;
+            } else {
+                const ghostIcon = scene.ghostSvg || `<span class="text-2xl sm:text-3xl">💀</span>`;
+                html += `
+                    <div class="mb-3 flex items-center space-x-3">
+                        <div class="flex-shrink-0">${ghostIcon}</div>
+                        <h2 class="text-xl sm:text-2xl font-black text-red-500 leading-snug">
+                            ${scene.title}
+                        </h2>
+                    </div>
+                `;
+            }
+
+            let mainText = scene.text;
+            if (sceneKey === "scene4_keypad") {
+                mainText = scene.text + `"${keypadProblem.hint}"\n\n4자리 비밀번호를 입력하십시오!`;
+            }
+
+            html += `
+                <div class="bg-black/85 rounded-2xl p-4 sm:p-6 border border-red-900/50 mb-5 shadow-2xl relative overflow-hidden">
+                    <div class="absolute top-0 left-0 w-1.5 h-full bg-red-700"></div>
+                    <p class="text-base sm:text-xl leading-relaxed text-slate-200 whitespace-pre-line font-medium">
+                        ${mainText}
+                    </p>
+                </div>
+            `;
+
+            if (sceneKey === "start") {
+                html += renderDifficultySelection();
+            } else if (scene.type === "interactive_grid_search") {
+                html += renderGridSearch();
+            } else if (scene.type === "quiz") {
+                html += renderQuizButtons(scene.options);
+            } else if (scene.type === "keypad") {
+                html += renderKeypadPuzzle();
+            } else if (scene.type === "qte_breath") {
+                html += renderQTEBreath();
+            } else if (scene.type === "clock_puzzle") {
+                html += renderClockPuzzle();
+            } else {
+                html += renderChoiceButtons(scene.choices);
+            }
+
+            if (contentArea) {
+                contentArea.classList.remove("fade-in");
+                void contentArea.offsetWidth;
+                contentArea.innerHTML = html;
+                contentArea.classList.add("fade-in");
+            }
+
+            if (scene.type === "qte_breath") {
+                startQTEBreathLogic();
+            }
+        }
+
+        function renderDifficultySelection() {
+            return `
+                <div class="space-y-3">
+                    <button onclick="startGameWithDiff('easy')" 
+                        class="btn-interact w-full text-left p-4 rounded-2xl border-2 bg-slate-900/90 hover:bg-emerald-950/80 border-emerald-800 text-white font-bold shadow-lg flex items-center justify-between group">
+                        <div>
+                            <div class="text-emerald-400 text-lg sm:text-2xl font-black mb-1">🟢 [쉬움 모드] 초보 탈출가</div>
+                            <div class="text-slate-400 text-xs sm:text-sm">정신력 150 / 피해량 50% 감소</div>
+                        </div>
+                        <span class="text-emerald-400 text-2xl group-hover:translate-x-1.5 transition-transform">➔</span>
+                    </button>
+
+                    <button onclick="startGameWithDiff('normal')" 
+                        class="btn-interact w-full text-left p-4 rounded-2xl border-2 bg-slate-900/90 hover:bg-amber-950/80 border-amber-800 text-white font-bold shadow-lg flex items-center justify-between group">
+                        <div>
+                            <div class="text-amber-400 text-lg sm:text-2xl font-black mb-1">🟡 [보통 모드] 표준 공포</div>
+                            <div class="text-slate-400 text-xs sm:text-sm">정신력 100 / 표준 귀신 데미지 / 정통 탈출 밸런스</div>
+                        </div>
+                        <span class="text-amber-400 text-2xl group-hover:translate-x-1.5 transition-transform">➔</span>
+                    </button>
+
+                    <button onclick="startGameWithDiff('hard')" 
+                        class="btn-interact w-full text-left p-4 rounded-2xl border-2 bg-slate-900/90 hover:bg-red-950/80 border-red-800 text-white font-bold shadow-lg flex items-center justify-between group">
+                        <div>
+                            <div class="text-red-500 text-lg sm:text-2xl font-black mb-1">🔴 [어려움 모드] 하드코어 악몽</div>
+                            <div class="text-slate-400 text-xs sm:text-sm">정신력 70 / 피해량 150% 증가 / 오답 시 치명상</div>
+                        </div>
+                        <span class="text-red-500 text-2xl group-hover:translate-x-1.5 transition-transform">➔</span>
+                    </button>
+                </div>
+            `;
+        }
+
+        function startGameWithDiff(diff) {
+            resetGame(diff);
+            playAmbient();
+            goToScene('scene_dark_room');
+        }
+
+        function renderChoiceButtons(choices) {
+            let html = `<div class="space-y-3">`;
+            choices.forEach((choice) => {
+                const hasReqItem = choice.reqItem ? gameState.inventory.includes(choice.reqItem) : true;
+                
+                if (choice.reqItem && !hasReqItem) {
+                    html += `
+                        <button disabled 
+                            class="w-full text-left p-4 rounded-2xl border-2 border-slate-800 bg-slate-950/60 text-slate-600 font-bold text-base sm:text-lg flex items-center justify-between opacity-50 cursor-not-allowed">
+                            <span>🔒 ${choice.text} (필요 아이템 없음)</span>
+                        </button>
+                    `;
+                } else {
+                    html += `
+                        <button onclick="handleChoiceClick('${choice.target}', ${choice.sanityDamage || 0}, '${choice.getItem || ''}')" 
+                            class="btn-interact w-full text-left p-4 rounded-2xl border-2 bg-slate-900/90 hover:bg-red-950/90 border-red-900/70 hover:border-red-600 text-white font-bold text-base sm:text-xl shadow-lg flex items-center justify-between group">
+                            <span class="pr-2">${choice.text}</span>
+                            <span class="text-red-500 group-hover:translate-x-1.5 transition-transform text-xl">➔</span>
+                        </button>
+                    `;
+                }
+            });
+            html += `</div>`;
+            return html;
+        }
+
+        function handleChoiceClick(target, sanityDamage, getItem) {
+            if (sanityDamage) modifySanity(sanityDamage);
+            if (getItem) addItem(getItem);
+            goToScene(target);
+        }
+
+        function getSpotDisplay(spotId, defaultIcon, defaultName) {
+            if (!searchSpotsState[spotId]) {
+                return { icon: defaultIcon, name: defaultName };
+            }
+            const found = itemLocations[spotId];
+            if (found === 'key') return { icon: '🗝️', name: '비상열쇠 획득!' };
+            if (found === 'flashlight') return { icon: '🔦', name: '손전등 획득!' };
+            if (found === 'spider') return { icon: '🕸', name: '거미줄뿐임' };
+            return { icon: '📄', name: '종이조각뿐임' };
+        }
+
+        function renderGridSearch() {
+            const hasFlashlight = gameState.inventory.includes('flashlight');
+            const hasKey = gameState.inventory.includes('key');
+            const allFound = hasFlashlight && hasKey;
+
+            const drawerInfo = getSpotDisplay('drawer', '🗄', '녹슨 서랍장');
+            const closetInfo = getSpotDisplay('closet', '🚪', '벽면 옷장');
+            const bedInfo = getSpotDisplay('bed', '🛏️', '낡은 침대 밑');
+            const boxInfo = getSpotDisplay('box', '📦', '구석 상자');
+
+            return `
+                <div class="flex flex-col items-center w-full">
+                    <p id="search-status-text" class="text-amber-400 font-extrabold text-center mb-3 text-sm sm:text-base bg-amber-950/60 p-2.5 rounded-xl border border-amber-800/60 w-full">
+                        🔍 4곳의 가구를 하나씩 터치해서 [손전등 🔦]과 [비상열쇠 🗝️]를 모두 찾으세요!
+                    </p>
+
+                    <div class="grid grid-cols-2 gap-3 w-full mb-4">
+                        <button onclick="inspectSpot('drawer')" id="spot-drawer" 
+                            class="btn-interact p-4 rounded-2xl border-2 ${searchSpotsState.drawer ? 'bg-slate-900 border-slate-700 text-slate-400' : 'bg-slate-950 border-red-900/80 hover:border-red-500 text-white'} flex flex-col items-center justify-center min-h-[110px] text-center shadow-lg">
+                            <span class="text-3xl mb-1">${drawerInfo.icon}</span>
+                            <span class="font-extrabold text-base sm:text-lg">${drawerInfo.name}</span>
+                        </button>
+
+                        <button onclick="inspectSpot('closet')" id="spot-closet" 
+                            class="btn-interact p-4 rounded-2xl border-2 ${searchSpotsState.closet ? 'bg-slate-900 border-slate-700 text-slate-400' : 'bg-slate-950 border-red-900/80 hover:border-red-500 text-white'} flex flex-col items-center justify-center min-h-[110px] text-center shadow-lg">
+                            <span class="text-3xl mb-1">${closetInfo.icon}</span>
+                            <span class="font-extrabold text-base sm:text-lg">${closetInfo.name}</span>
+                        </button>
+
+                        <button onclick="inspectSpot('bed')" id="spot-bed" 
+                            class="btn-interact p-4 rounded-2xl border-2 ${searchSpotsState.bed ? 'bg-slate-900 border-slate-700 text-slate-400' : 'bg-slate-950 border-red-900/80 hover:border-red-500 text-white'} flex flex-col items-center justify-center min-h-[110px] text-center shadow-lg">
+                            <span class="text-3xl mb-1">${bedInfo.icon}</span>
+                            <span class="font-extrabold text-base sm:text-lg">${bedInfo.name}</span>
+                        </button>
+
+                        <button onclick="inspectSpot('box')" id="spot-box" 
+                            class="btn-interact p-4 rounded-2xl border-2 ${searchSpotsState.box ? 'bg-slate-900 border-slate-700 text-slate-400' : 'bg-slate-950 border-red-900/80 hover:border-red-500 text-white'} flex flex-col items-center justify-center min-h-[110px] text-center shadow-lg">
+                            <span class="text-3xl mb-1">${boxInfo.icon}</span>
+                            <span class="font-extrabold text-base sm:text-lg">${boxInfo.name}</span>
+                        </button>
+                    </div>
+
+                    ${allFound ? `
+                        <button onclick="goToScene('scene1_stairs')" 
+                            class="btn-interact w-full py-4 bg-emerald-700 hover:bg-emerald-600 text-white font-black text-xl sm:text-2xl rounded-2xl shadow-2xl animate-bounce border-2 border-emerald-400 text-center">
+                            🏃 모든 도구 획득 완료! 비상계단으로 탈출 ➔
+                        </button>
+                    ` : ''}
+                </div>
+            `;
+        }
+
+        function inspectSpot(spotId) {
+            if (searchSpotsState[spotId]) return;
+            playKeyBeep();
+            searchSpotsState[spotId] = true;
+
+            const foundItem = itemLocations[spotId];
+            if (foundItem === 'key') {
+                addItem('key');
+            } else if (foundItem === 'flashlight') {
+                addItem('flashlight');
+            }
+
+            renderScene('scene_dark_room');
+        }
+
+        function renderQuizButtons(options) {
+            let html = "";
+            html += `
+                <div id="quiz-feedback" class="hidden mb-3 p-3 rounded-xl text-center text-base sm:text-lg font-bold"></div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            `;
+            options.forEach((opt, idx) => {
+                html += `
+                    <button onclick="handleQuizAnswer(${idx})" 
+                        class="btn-interact p-4 rounded-2xl border-2 bg-slate-900 hover:bg-red-950 border-red-900/80 text-white font-black text-xl sm:text-2xl shadow-xl text-center">
+                        ${opt.text}
+                    </button>
+                `;
+            });
+            html += `</div>`;
+            return html;
+        }
+
+        function handleQuizAnswer(idx) {
+            const currentScene = storyData[currentSceneKey];
+            const opt = currentScene.options[idx];
+            const feedbackEl = document.getElementById("quiz-feedback");
+
+            if (!feedbackEl) return;
+            feedbackEl.classList.remove("hidden", "bg-red-950", "text-red-300", "bg-emerald-950", "text-emerald-300");
+
+            if (opt.isCorrect) {
+                feedbackEl.classList.add("bg-emerald-950", "text-emerald-300", "border", "border-emerald-600");
+                if (opt.getItem) addItem(opt.getItem);
+            } else {
+                feedbackEl.classList.add("bg-red-950", "text-red-300", "border", "border-red-600");
+                triggerJumpscareEffects("😱 틀렸다! 귀신이 거꾸로 솟구쳐 목덜미를 뜯어낸다!", 1100);
+                if (opt.sanityDamage) modifySanity(opt.sanityDamage);
+            }
+
+            feedbackEl.textContent = opt.feedback;
+
+            setTimeout(() => {
+                goToScene(opt.target);
+            }, 1500);
+        }
+
+        function renderQTEBreath() {
+            return `
+                <div class="bg-black/90 p-4 rounded-2xl border border-red-900/80 text-center flex flex-col items-center">
+                    <div class="text-red-400 font-extrabold text-sm mb-2">🌬 [숨 참기 Mini-Game] 게이지를 녹색 구역(65% 이상)으로 유지하세요!</div>
+                    <div class="w-full bg-slate-950 h-8 rounded-full border-2 border-red-900 overflow-hidden relative mb-4">
+                        <div class="absolute inset-y-0 left-[65%] right-0 bg-emerald-950/80 border-l border-emerald-500"></div>
+                        <div id="qte-progress" class="bg-red-600 h-full w-[30%] transition-all duration-75"></div>
+                    </div>
+                    <button id="qte-btn" onmousedown="clickQTE()" onclick="clickQTE()" class="btn-interact w-full py-4 bg-red-900 hover:bg-red-700 text-white font-black text-2xl rounded-2xl border-2 border-red-500">
+                        💨 [숨참기!] 연타!!
+                    </button>
+                    <div id="qte-status" class="mt-2 text-xs font-bold text-amber-400">남은 시간: <span id="qte-timer">5</span>초</div>
+                </div>
+            `;
+        }
+
+        function startQTEBreathLogic() {
+            gameState.qteScore = 30;
+            let timeLeft = 5;
+
+            clearInterval(gameState.qteTimer);
+
+            const timerInterval = setInterval(() => {
+                gameState.qteScore = Math.max(0, gameState.qteScore - 8);
+                const progress = document.getElementById("qte-progress");
+                if (progress) progress.style.width = `${gameState.qteScore}%`;
+            }, 150);
+
+            gameState.qteTimer = setInterval(() => {
+                timeLeft -= 1;
+                const timerEl = document.getElementById("qte-timer");
+                if (timerEl) timerEl.textContent = timeLeft;
+
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    clearInterval(gameState.qteTimer);
+
+                    if (gameState.qteScore >= 65) {
+                        playKeyBeep();
+                        addItem('talisman');
+                        goToScene('scene4_keypad');
+                    } else {
+                        triggerJumpscareEffects("👁️ 숨참기 실패! 천장 귀신의 핏빛 눈알과 직면했다!", 1200);
+                        modifySanity(-30);
+                        goToScene('scene4_keypad');
+                    }
+                }
+            }, 1000);
+        }
+
+        function clickQTE() {
+            playKeyBeep();
+            gameState.qteScore = Math.min(100, gameState.qteScore + 15);
+            const progress = document.getElementById("qte-progress");
+            if (progress) progress.style.width = `${gameState.qteScore}%`;
+        }
+
+        function renderKeypadPuzzle() {
+            return `
+                <div class="bg-black/90 p-4 rounded-2xl border border-red-900/60 flex flex-col items-center">
+                    <div class="w-full max-w-xs mb-3 bg-slate-950 p-3 rounded-xl border border-red-800 text-right">
+                        <span id="keypad-display" class="text-3xl font-mono tracking-widest text-red-500 font-bold">----</span>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2 w-full max-w-xs mb-3">
+                        ${[1,2,3,4,5,6,7,8,9].map(n => `<button onclick="pressKey('${n}')" class="keypad-btn btn-interact">${n}</button>`).join('')}
+                        <button onclick="clearKeypad()" class="keypad-btn btn-interact text-sm text-yellow-500">지우기</button>
+                        <button onclick="pressKey('0')" class="keypad-btn btn-interact">0</button>
+                        <button onclick="submitKeypad()" class="keypad-btn btn-interact text-sm text-emerald-400">확인</button>
+                    </div>
+                    <div id="keypad-status" class="text-xs text-red-400 font-bold h-4"></div>
+                </div>
+            `;
+        }
+
+        function pressKey(num) {
+            playKeyBeep();
+            if (gameState.keypadInput.length < 4) {
+                gameState.keypadInput += num;
+                const display = document.getElementById("keypad-display");
+                if (display) display.textContent = gameState.keypadInput.padEnd(4, '-');
+            }
+        }
+
+        function clearKeypad() {
+            playKeyBeep();
+            gameState.keypadInput = "";
+            const display = document.getElementById("keypad-display");
+            if (display) display.textContent = "----";
+        }
+
+        function submitKeypad() {
+            const status = document.getElementById("keypad-status");
+            if (gameState.keypadInput === keypadProblem.code) {
+                playKeyBeep();
+                if (status) {
+                    status.className = "text-xs font-bold h-4 text-emerald-400";
+                    status.textContent = "🔓 잠금 해제 성공!";
+                }
+                setTimeout(() => {
+                    gameState.keypadInput = "";
+                    goToScene('scene5_giant');
+                }, 600);
+            } else {
+                triggerJumpscareEffects("❌ 비밀번호 오답! 방화문 전체에 섬뜩한 통곡 소리가 울린다!", 1000);
+                modifySanity(-15);
+                if (status) {
+                    status.className = "text-xs font-bold h-4 text-red-500 animate-bounce";
+                    status.textContent = "❌ 암호 불일치! 비상 경보 발작!";
+                }
+                clearKeypad();
+            }
+        }
+
+        function renderClockPuzzle() {
+            const padHour = String(gameState.clockHour).padStart(2, '0');
+            const padMin = String(gameState.clockMin).padStart(2, '0');
+            return `
+                <div class="bg-black/90 p-5 rounded-2xl border border-red-900/80 text-center flex flex-col items-center shadow-2xl">
+                    <p class="text-amber-400 text-xs sm:text-sm font-bold mb-3">🕰️ 시계 바늘을 조작하여 악마의 시각 [ 04시 44분 ]에 맞추고 시계추를 멈추세요!</p>
+                    
+                    <div class="bg-slate-950 px-8 py-4 rounded-2xl border-2 border-red-800 mb-4 inline-block shadow-inner">
+                        <span id="clock-display" class="text-4xl sm:text-5xl font-mono tracking-widest text-red-500 font-black drop-shadow-[0_0_12px_rgba(220,38,38,0.8)]">
+                            ${padHour}:${padMin}
+                        </span>
+                    </div>
+
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 w-full max-w-md mb-4">
+                        <button onclick="adjustClockHour(1)" class="btn-interact p-3 bg-slate-900 hover:bg-red-950 border border-red-800/80 rounded-xl text-red-300 font-extrabold text-sm sm:text-base">+1 시간</button>
+                        <button onclick="adjustClockHour(-1)" class="btn-interact p-3 bg-slate-900 hover:bg-red-950 border border-red-800/80 rounded-xl text-red-300 font-extrabold text-sm sm:text-base">-1 시간</button>
+                        <button onclick="adjustClockMin(10)" class="btn-interact p-3 bg-slate-900 hover:bg-red-950 border border-red-800/80 rounded-xl text-amber-300 font-extrabold text-sm sm:text-base">+10 분</button>
+                        <button onclick="adjustClockMin(1)" class="btn-interact p-3 bg-slate-900 hover:bg-red-950 border border-red-800/80 rounded-xl text-amber-300 font-extrabold text-sm sm:text-base">+1 분</button>
+                    </div>
+
+                    <div class="flex gap-2 w-full max-w-md">
+                        <button onclick="resetClockTime()" class="btn-interact w-1/3 py-3 bg-slate-800 hover:bg-slate-700 text-slate-300 font-extrabold text-sm rounded-xl border border-slate-600">초기화</button>
+                        <button onclick="submitClockPuzzle()" class="btn-interact w-2/3 py-3 bg-red-900 hover:bg-red-700 text-white font-black text-lg rounded-xl border-2 border-red-500 shadow-lg">🔓 시계추 멈추기</button>
+                    </div>
+
+                    <div id="clock-status" class="text-xs font-bold text-red-400 h-5 mt-3"></div>
+                </div>
+            `;
+        }
+
+        function adjustClockHour(amount) {
+            playKeyBeep();
+            gameState.clockHour = (gameState.clockHour + amount + 12) % 12;
+            if (gameState.clockHour === 0) gameState.clockHour = 12;
+            updateClockDisplay();
+        }
+
+        function adjustClockMin(amount) {
+            playKeyBeep();
+            gameState.clockMin = (gameState.clockMin + amount) % 60;
+            updateClockDisplay();
+        }
+
+        function resetClockTime() {
+            playKeyBeep();
+            gameState.clockHour = 12;
+            gameState.clockMin = 0;
+            updateClockDisplay();
+        }
+
+        function updateClockDisplay() {
+            const display = document.getElementById("clock-display");
+            if (display) {
+                const padHour = String(gameState.clockHour).padStart(2, '0');
+                const padMin = String(gameState.clockMin).padStart(2, '0');
+                display.textContent = `${padHour}:${padMin}`;
+            }
+        }
+
+        function submitClockPuzzle() {
+            const status = document.getElementById("clock-status");
+            if (gameState.clockHour === 4 && gameState.clockMin === 44) {
+                playKeyBeep();
+                if (status) {
+                    status.className = "text-xs font-bold h-5 text-emerald-400";
+                    status.textContent = "✨ 뎅~ 뎅~ 뎅~ 괘종시계가 멈추며 1층 로비로 통하는 비밀 통로가 열렸습니다!";
+                }
+                setTimeout(() => {
+                    goToScene('scene7_lobby');
+                }, 1200);
+            } else {
+                triggerJumpscareEffects("😱 잘못된 시각! 시계 내부에서 피 칠갑이 된 거대 칼날이 솟구친다!", 1100);
+                modifySanity(-20);
+                if (status) {
+                    status.className = "text-xs font-bold h-5 text-red-500 animate-bounce";
+                    status.textContent = "❌ 시간 불일치! 괘종시계의 비명이 울려 퍼집니다!";
+                }
+            }
+        }
+
+        function goToScene(targetKey) {
+            if (targetKey === 'start') {
+                resetGame();
+            }
+            renderScene(targetKey);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        window.addEventListener("DOMContentLoaded", () => {
+            renderScene("start");
+        });
+    </script>
+</body>
+</html>
